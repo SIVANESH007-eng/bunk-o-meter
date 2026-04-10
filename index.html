@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bunk-O-Meter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ═══════════════════════════════
+   TOKENS
+═══════════════════════════════ */
+        :root {
+            --bg: #080810;
+            --bg2: #0f0f1a;
+            --bg3: #161625;
+            --bg4: #1e1e30;
+            --border: rgba(255, 255, 255, .06);
+            --border2: rgba(255, 255, 255, .12);
+            --border3: rgba(255, 255, 255, .2);
+            --text: #eeeaf8;
+            --muted: #7a778f;
+            --dim: #4a4860;
+            --lime: #b8ff47;
+            --lime2: #d4ff80;
+            --amber: #ffbb33;
+            --red: #ff4f6b;
+            --purple: #9b8cff;
+            --teal: #34d8c8;
+            --syne: 'Syne', sans-serif;
+            --mono: 'JetBrains Mono', monospace;
+            --r: 14px;
+            --r-sm: 8px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--syne);
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ═══════════════════════════════
+   NOISE OVERLAY
+═══════════════════════════════ */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+            opacity: .4;
+        }
+
+        /* ═══════════════════════════════
+   PAGES
+═══════════════════════════════ */
+        .page {
+            display: none;
+            position: relative;
+            z-index: 1
+        }
+
+        .page.active {
+            display: block
+        }
+
+        /* ═══════════════════════════════
+   ── AUTH PAGE ──
+═══════════════════════════════ */
+        #auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        /* glowing orb bg */
+        #auth-page::after {
+            content: '';
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(155, 140, 255, .08) 0%, transparent 70%);
+            pointer-events: none;
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: .5;
+                transform: translate(-50%, -50%) scale(1)
+            }
+
+            50% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.1)
+            }
+        }
+
+        .auth-wrap {
+            width: 100%;
+            max-width: 420px;
+            animation: slideUp .5s ease forwards;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .auth-brand {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-icon {
+            width: 56px;
+            height: 56px;
+            background: var(--lime);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            position: relative;
+        }
+
+        .auth-icon::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 20px;
+            border: 1px solid rgba(184, 255, 71, .3);
+            animation: borderPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes borderPulse {
+
+            0%,
+            100% {
+                opacity: .3
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        .auth-icon svg {
+            width: 28px;
+            height: 28px
+        }
+
+        .auth-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -.03em;
+            color: var(--text);
+        }
+
+        .auth-sub {
+            font-family: var(--mono);
+            font-size: .72rem;
+            color: var(--muted);
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .auth-card {
+            background: var(--bg2);
+            border: 1px solid var(--border2);
+            border-radius: var(--r);
+            padding: 2rem;
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--bg3);
+            border-radius: var(--r-sm);
+            padding: 4px;
+            margin-bottom: 1.75rem;
+            gap: 4px;
+        }
+
+        .auth-tab {
+            background: none;
+            border: none;
+            font-family: var(--syne);
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--muted);
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .auth-tab.active {
+            background: var(--bg);
+            color: var(--text);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+        }
+
+        .field {
+            margin-bottom: 1rem
+        }
+
+        .field label {
+            display: block;
+            font-family: var(--mono);
+            font-size: .68rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-bottom: 6px;
+        }
+
+        .field input {
+            width: 100%;
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: .9rem;
+            padding: 11px 14px;
+            border-radius: var(--r-sm);
+            outline: none;
+            transition: border-color .2s;
+        }
+
+        .field input:focus {
+            border-color: var(--purple)
+        }
+
+        .field input::placeholder {
+            color: var(--dim)
+        }
+
+        .auth-btn {
+            width: 100%;
+            background: var(--lime);
+            border: none;
+            color: #0a0a0f;
+            font-family: var(--syne);
+            font-size: .9rem;
+            font-weight: 700;
+            padding: 13px;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            letter-spacing: .01em;
+            margin-top: .5rem;
+            transition: all .2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-btn:hover {
+            background: var(--lime2);
+            transform: translateY(-1px)
+        }
+
+        .auth-btn:active {
+            transform: translateY(0) scale(.98)
+        }
+
+        .auth-err {
+            font-family: var(--mono);
+            font-size: .75rem;
+            color: var(--red);
+            text-align: center;
+            margin-top: .75rem;
+            min-height: 18px;
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 1.25rem;
+            font-family: var(--mono);
+            font-size: .72rem;
+            color: var(--muted);
+        }
+
+        /* ═══════════════════════════════
+   ── APP SHELL ──
+═══════════════════════════════ */
+        .app-shell {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column
+        }
+
+        /* ── Navbar ── */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: .85rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            background: rgba(8, 8, 16, .8);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer
+        }
+
+        .nav-logo {
+            width: 32px;
+            height: 32px;
+            background: var(--lime);
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-logo svg {
+            width: 18px;
+            height: 18px
+        }
+
+        .nav-name {
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: -.02em;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: .75rem
+        }
+
+        .nav-user {
+            font-family: var(--mono);
+            font-size: .72rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--purple), var(--teal));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .72rem;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .signout-btn {
+            background: none;
+            border: 1px solid var(--border2);
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: .68rem;
+            padding: 5px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all .2s;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .signout-btn:hover {
+            border-color: var(--red);
+            color: var(--red)
+        }
+
+        /* ── Dashboard body ── */
+        .dash-body {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            min-height: calc(100vh - 57px);
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            border-right: 1px solid var(--border);
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sidebar-label {
+            font-family: var(--mono);
+            font-size: .62rem;
+            color: var(--dim);
+            text-transform: uppercase;
+            letter-spacing: .1em;
+            padding: 0 8px;
+            margin-bottom: 4px;
+            margin-top: .75rem;
+        }
+
+        .sidebar-label:first-child {
+            margin-top: 0
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            color: var(--muted);
+            font-size: .85rem;
+            font-weight: 500;
+            transition: all .18s;
+            border: 1px solid transparent;
+        }
+
+        .nav-item svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            opacity: .7
+        }
+
+        .nav-item:hover {
+            background: var(--bg3);
+            color: var(--text)
+        }
+
+        .nav-item.active {
+            background: rgba(184, 255, 71, .08);
+            border-color: rgba(184, 255, 71, .15);
+            color: var(--lime);
+        }
+
+        .nav-item.active svg {
+            opacity: 1
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .streak-card {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            padding: .85rem;
+        }
+
+        .streak-num {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--amber);
+            line-height: 1;
+        }
+
+        .streak-lbl {
+            font-family: var(--mono);
+            font-size: .65rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-top: 3px;
+        }
+
+        /* ── Main content ── */
+        .main {
+            padding: 2rem 1.75rem;
+            overflow-y: auto;
+        }
+
+        /* ── Section visibility ── */
+        .section {
+            display: none
+        }
+
+        .section.active {
+            display: block
+        }
+
+        /* ═══════════════════════════════
+   ── DASHBOARD SECTION ──
+═══════════════════════════════ */
+        .dash-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 1.75rem;
+        }
+
+        .dash-greeting {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            line-height: 1.2
+        }
+
+        .dash-date {
+            font-family: var(--mono);
+            font-size: .72rem;
+            color: var(--muted);
+            margin-top: 4px
+        }
+
+        .add-subject-btn {
+            background: var(--lime);
+            border: none;
+            color: #0a0a0f;
+            font-family: var(--syne);
+            font-size: .8rem;
+            font-weight: 700;
+            padding: 9px 16px;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all .2s;
+            white-space: nowrap;
+        }
+
+        .add-subject-btn:hover {
+            background: var(--lime2)
+        }
+
+        /* Stats row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 1.75rem;
+        }
+
+        .stat-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 1rem 1.1rem;
+        }
+
+        .stat-val {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: -.03em;
+            line-height: 1;
+        }
+
+        .stat-lbl {
+            font-family: var(--mono);
+            font-size: .65rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-top: 5px;
+        }
+
+        .stat-val.lime {
+            color: var(--lime)
+        }
+
+        .stat-val.amber {
+            color: var(--amber)
+        }
+
+        .stat-val.red {
+            color: var(--red)
+        }
+
+        .stat-val.teal {
+            color: var(--teal)
+        }
+
+        /* Subject cards grid */
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 14px;
+        }
+
+        .subject-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 1.25rem;
+            transition: border-color .2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .subject-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+        }
+
+        .subject-card.safe::before {
+            background: var(--lime)
+        }
+
+        .subject-card.warn::before {
+            background: var(--amber)
+        }
+
+        .subject-card.danger::before {
+            background: var(--red)
+        }
+
+        .subject-card:hover {
+            border-color: var(--border2)
+        }
+
+        .sc-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem
+        }
+
+        .sc-name {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: -.01em
+        }
+
+        .sc-code {
+            font-family: var(--mono);
+            font-size: .68rem;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .sc-badge {
+            font-family: var(--mono);
+            font-size: .65rem;
+            font-weight: 500;
+            padding: 3px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .badge-safe {
+            background: rgba(184, 255, 71, .1);
+            color: var(--lime);
+            border: 1px solid rgba(184, 255, 71, .2)
+        }
+
+        .badge-warn {
+            background: rgba(255, 187, 51, .1);
+            color: var(--amber);
+            border: 1px solid rgba(255, 187, 51, .2)
+        }
+
+        .badge-danger {
+            background: rgba(255, 79, 107, .1);
+            color: var(--red);
+            border: 1px solid rgba(255, 79, 107, .2)
+        }
+
+        /* Mini progress bar */
+        .progress-wrap {
+            margin: 8px 0;
+            position: relative;
+            height: 6px;
+            background: var(--bg4);
+            border-radius: 3px;
+            overflow: hidden
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width .6s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        .fill-safe {
+            background: var(--lime)
+        }
+
+        .fill-warn {
+            background: var(--amber)
+        }
+
+        .fill-danger {
+            background: var(--red)
+        }
+
+        .sc-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .sc-stat {
+            background: var(--bg3);
+            border-radius: 6px;
+            padding: 7px 8px;
+            text-align: center;
+        }
+
+        .sc-stat-val {
+            font-family: var(--mono);
+            font-size: .9rem;
+            font-weight: 500;
+        }
+
+        .sc-stat-lbl {
+            font-family: var(--mono);
+            font-size: .58rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            margin-top: 2px;
+        }
+
+        .sc-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .sc-btn {
+            flex: 1;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: .68rem;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all .18s;
+        }
+
+        .sc-btn:hover {
+            border-color: var(--border2);
+            color: var(--text)
+        }
+
+        .sc-btn.primary:hover {
+            border-color: var(--lime);
+            color: var(--lime)
+        }
+
+        .sc-btn.danger-btn:hover {
+            border-color: var(--red);
+            color: var(--red)
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--muted);
+        }
+
+        .empty-icon {
+            width: 56px;
+            height: 56px;
+            border: 1px dashed var(--border2);
+            border-radius: var(--r);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+        }
+
+        .empty-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: .4rem
+        }
+
+        .empty-sub {
+            font-family: var(--mono);
+            font-size: .75rem
+        }
+
+        /* ═══════════════════════════════
+   ── CALCULATOR SECTION ──
+═══════════════════════════════ */
+        .calc-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            max-width: 900px;
+        }
+
+        .calc-section-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            margin-bottom: 1.5rem;
+        }
+
+        .calc-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 1.5rem;
+        }
+
+        .calc-label {
+            font-family: var(--mono);
+            font-size: .65rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-bottom: .6rem;
+            display: block;
+        }
+
+        .calc-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--bg3);
+            border-radius: var(--r-sm);
+            padding: 3px;
+            gap: 3px;
+            margin-bottom: 1.25rem;
+        }
+
+        .calc-tab {
+            background: none;
+            border: none;
+            font-family: var(--syne);
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--muted);
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .calc-tab.active {
+            background: var(--bg);
+            color: var(--text)
+        }
+
+        .num-input {
+            width: 100%;
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 1rem;
+            padding: 10px 12px;
+            border-radius: var(--r-sm);
+            outline: none;
+            transition: border-color .2s;
+            -moz-appearance: textfield;
+        }
+
+        .num-input::-webkit-outer-spin-button,
+        .num-input::-webkit-inner-spin-button {
+            -webkit-appearance: none
+        }
+
+        .num-input:focus {
+            border-color: var(--purple)
+        }
+
+        .num-input::placeholder {
+            color: var(--dim)
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px
+        }
+
+        .input-row.three {
+            grid-template-columns: 1fr 1fr 1fr
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px
+        }
+
+        .calc-cta {
+            width: 100%;
+            background: none;
+            border: 1px solid var(--lime);
+            color: var(--lime);
+            font-family: var(--syne);
+            font-size: .85rem;
+            font-weight: 700;
+            padding: 12px;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            margin-top: .5rem;
+            transition: all .2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calc-cta::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--lime);
+            transform: translateY(101%);
+            transition: transform .22s ease;
+            z-index: 0;
+        }
+
+        .calc-cta:hover {
+            color: #0a0a0f
+        }
+
+        .calc-cta:hover::before {
+            transform: translateY(0)
+        }
+
+        .calc-cta span {
+            position: relative;
+            z-index: 1
+        }
+
+        .calc-cta:active {
+            transform: scale(.98)
+        }
+
+        /* Result panel */
+        .result-panel {
+            display: none
+        }
+
+        .result-panel.show {
+            display: block;
+            animation: fadeUp .3s ease forwards
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        /* Gauge */
+        .gauge-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: .5rem 0
+        }
+
+        .gauge-svg {
+            width: 200px;
+            height: 110px
+        }
+
+        .result-badge {
+            font-family: var(--mono);
+            font-size: .7rem;
+            font-weight: 500;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            padding: 4px 14px;
+            border-radius: 20px;
+            margin-top: .6rem;
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 1rem;
+        }
+
+        .metric {
+            background: var(--bg3);
+            border-radius: var(--r-sm);
+            padding: .75rem;
+            text-align: center;
+        }
+
+        .metric-val {
+            font-family: var(--mono);
+            font-size: 1.25rem;
+            font-weight: 500;
+        }
+
+        .metric-lbl {
+            font-family: var(--mono);
+            font-size: .6rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-top: 3px;
+        }
+
+        /* Scenarios */
+        .scenarios {
+            margin-top: 1rem
+        }
+
+        .scene-title {
+            font-family: var(--mono);
+            font-size: .62rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-bottom: 8px;
+        }
+
+        .scene-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 11px;
+            border-radius: var(--r-sm);
+            margin-bottom: 5px;
+            font-size: .8rem;
+            transition: filter .15s;
+        }
+
+        .scene-row:hover {
+            filter: brightness(1.15)
+        }
+
+        .scene-left {
+            display: flex;
+            align-items: center;
+            gap: 7px
+        }
+
+        .scene-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0
+        }
+
+        .scene-pct {
+            font-family: var(--mono);
+            font-size: .78rem;
+            font-weight: 500
+        }
+
+        .sr-safe {
+            background: rgba(184, 255, 71, .06)
+        }
+
+        .sr-safe .scene-dot {
+            background: var(--lime)
+        }
+
+        .sr-safe .scene-pct {
+            color: var(--lime)
+        }
+
+        .sr-warn {
+            background: rgba(255, 187, 51, .06)
+        }
+
+        .sr-warn .scene-dot {
+            background: var(--amber)
+        }
+
+        .sr-warn .scene-pct {
+            color: var(--amber)
+        }
+
+        .sr-danger {
+            background: rgba(255, 79, 107, .06)
+        }
+
+        .sr-danger .scene-dot {
+            background: var(--red)
+        }
+
+        .sr-danger .scene-pct {
+            color: var(--red)
+        }
+
+        .copy-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 1rem;
+        }
+
+        .copy-btn {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: .68rem;
+            padding: 8px;
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--border2);
+            color: var(--text)
+        }
+
+        /* ═══════════════════════════════
+   ── HISTORY SECTION ──
+═══════════════════════════════ */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 1rem
+        }
+
+        .h-item {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 1rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: border-color .18s;
+        }
+
+        .h-item:hover {
+            border-color: var(--border2)
+        }
+
+        .h-left {
+            display: flex;
+            flex-direction: column;
+            gap: 3px
+        }
+
+        .h-mode {
+            font-family: var(--mono);
+            font-size: .62rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em
+        }
+
+        .h-summary {
+            font-family: var(--mono);
+            font-size: .85rem;
+            font-weight: 500
+        }
+
+        .h-date {
+            font-family: var(--mono);
+            font-size: .65rem;
+            color: var(--dim);
+            margin-top: 2px
+        }
+
+        .h-status {
+            font-family: var(--mono);
+            font-size: .75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .no-history {
+            text-align: center;
+            padding: 3rem;
+            font-family: var(--mono);
+            font-size: .78rem;
+            color: var(--muted);
+        }
+
+        /* ═══════════════════════════════
+   ── MODAL ──
+═══════════════════════════════ */
+        .modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .modal-bg.open {
+            display: flex;
+            animation: fadeIn .2s ease
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        .modal {
+            background: var(--bg2);
+            border: 1px solid var(--border2);
+            border-radius: var(--r);
+            padding: 1.75rem;
+            width: 100%;
+            max-width: 440px;
+            animation: slideUp .25s ease;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: color .15s;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: var(--text)
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 1.25rem;
+        }
+
+        .modal-btn {
+            padding: 10px;
+            border-radius: var(--r-sm);
+            font-family: var(--syne);
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .18s;
+        }
+
+        .modal-btn.secondary {
+            background: none;
+            border: 1px solid var(--border2);
+            color: var(--muted);
+        }
+
+        .modal-btn.secondary:hover {
+            border-color: var(--border3);
+            color: var(--text)
+        }
+
+        .modal-btn.primary {
+            background: var(--lime);
+            border: none;
+            color: #0a0a0f;
+        }
+
+        .modal-btn.primary:hover {
+            background: var(--lime2)
+        }
+
+        /* ═══════════════════════════════
+   TOAST
+═══════════════════════════════ */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--lime);
+            color: #0a0a0f;
+            font-family: var(--mono);
+            font-size: .75rem;
+            font-weight: 500;
+            padding: 8px 20px;
+            border-radius: 20px;
+            z-index: 200;
+            opacity: 0;
+            transition: all .25s ease;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0)
+        }
+
+        /* ═══════════════════════════════
+   RESPONSIVE
+═══════════════════════════════ */
+        @media(max-width:900px) {
+            .stats-row {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .dash-body {
+                grid-template-columns: 1fr
+            }
+
+            .sidebar {
+                display: none
+            }
+
+            .calc-layout {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media(max-width:600px) {
+            .stats-row {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .input-row.three {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .metrics-row {
+                grid-template-columns: 1fr 1fr
+            }
+
+            .nav-user span {
+                display: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══════════════════════════════════════
+     AUTH PAGE
+══════════════════════════════════════ -->
+    <div id="auth-page" class="page active">
+        <div class="auth-wrap">
+            <div class="auth-brand">
+                <div class="auth-icon">
+                    <svg viewBox="0 0 28 28" fill="none">
+                        <rect x="2" y="12" width="6" height="14" rx="2" fill="#0a0a0f" />
+                        <rect x="11" y="6" width="6" height="20" rx="2" fill="#0a0a0f" />
+                        <rect x="20" y="2" width="6" height="24" rx="2" fill="#0a0a0f" />
+                    </svg>
+                </div>
+                <div class="auth-title">Bunk-O-Meter</div>
+                <div class="auth-sub">Bunk smart, not blind.</div>
+            </div>
+
+            <div class="auth-card">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" id="tab-signin" onclick="switchAuthTab('signin')">Sign in</button>
+                    <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign up</button>
+                </div>
+
+                <!-- Sign in form -->
+                <div id="form-signin">
+                    <div class="field">
+                        <label for="si-email">Email</label>
+                        <input type="email" id="si-email" placeholder="you@college.edu" />
+                    </div>
+                    <div class="field">
+                        <label for="si-pass">Password</label>
+                        <input type="password" id="si-pass" placeholder="••••••••" />
+                    </div>
+                    <button class="auth-btn" onclick="handleSignIn()">Sign in →</button>
+                    <div class="auth-err" id="si-err"></div>
+                </div>
+
+                <!-- Sign up form -->
+                <div id="form-signup" style="display:none">
+                    <div class="field">
+                        <label for="su-name">Full name</label>
+                        <input type="text" id="su-name" placeholder="Your name" />
+                    </div>
+                    <div class="field">
+                        <label for="su-email">Email</label>
+                        <input type="email" id="su-email" placeholder="you@college.edu" />
+                    </div>
+                    <div class="field">
+                        <label for="su-pass">Password</label>
+                        <input type="password" id="su-pass" placeholder="Min. 6 characters" />
+                    </div>
+                    <button class="auth-btn" onclick="handleSignUp()">Create account →</button>
+                    <div class="auth-err" id="su-err"></div>
+                </div>
+
+                <div class="auth-footer">No server — your data stays in your browser.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+     APP PAGE
+══════════════════════════════════════ -->
+    <div id="app-page" class="page">
+        <div class="app-shell">
+
+            <!-- Navbar -->
+            <nav class="navbar">
+                <div class="nav-brand" onclick="showSection('dashboard')">
+                    <div class="nav-logo">
+                        <svg viewBox="0 0 18 18" fill="none">
+                            <rect x="1" y="8" width="4" height="9" rx="1.5" fill="#0a0a0f" />
+                            <rect x="7" y="4" width="4" height="13" rx="1.5" fill="#0a0a0f" />
+                            <rect x="13" y="1" width="4" height="16" rx="1.5" fill="#0a0a0f" />
+                        </svg>
+                    </div>
+                    <span class="nav-name">Bunk-O-Meter</span>
+                </div>
+                <div class="nav-right">
+                    <div class="nav-user">
+                        <div class="nav-avatar" id="nav-avatar">?</div>
+                        <span id="nav-name-display">Student</span>
+                    </div>
+                    <button class="signout-btn" onclick="handleSignOut()">Sign out</button>
+                </div>
+            </nav>
+
+            <div class="dash-body">
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-label">Menu</div>
+                    <div class="nav-item active" id="nav-dashboard" onclick="showSection('dashboard')">
+                        <svg viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M2 2h5v5H2zm7 0h5v5H9zm-7 7h5v5H2zm7 0h5v5H9z" />
+                        </svg>
+                        Dashboard
+                    </div>
+                    <div class="nav-item" id="nav-calculator" onclick="showSection('calculator')">
+                        <svg viewBox="0 0 16 16" fill="currentColor">
+                            <path
+                                d="M3 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2H3zm1 3h8v2H4V4zm0 4h2v2H4V8zm3 0h2v2H7V8zm3 0h2v2h-2V8zm-6 3h2v2H4v-2zm3 0h2v2H7v-2zm3 0h2v2h-2v-2z" />
+                        </svg>
+                        Calculator
+                    </div>
+                    <div class="nav-item" id="nav-history" onclick="showSection('history')">
+                        <svg viewBox="0 0 16 16" fill="currentColor">
+                            <path
+                                d="M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1zm0 1.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 4a.75.75 0 0 1 .75.75V8h2.75a.75.75 0 0 1 0 1.5H7.25A.75.75 0 0 1 6.5 8.75v-4A.75.75 0 0 1 8 4z" />
+                        </svg>
+                        History
+                    </div>
+
+                    <div class="sidebar-bottom">
+                        <div class="streak-card">
+                            <div class="streak-num" id="sidebar-streak">0</div>
+                            <div class="streak-lbl">Day streak 🔥</div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Main -->
+                <main class="main">
+
+                    <!-- ── DASHBOARD SECTION ── -->
+                    <div class="section active" id="section-dashboard">
+                        <div class="dash-header">
+                            <div>
+                                <div class="dash-greeting" id="greeting">Hey, Student 👋</div>
+                                <div class="dash-date" id="today-date"></div>
+                            </div>
+                            <button class="add-subject-btn" onclick="openAddModal()">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                                    <path d="M7 1v12M1 7h12" />
+                                </svg>
+                                Add subject
+                            </button>
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="stats-row">
+                            <div class="stat-card">
+                                <div class="stat-val lime" id="stat-subjects">0</div>
+                                <div class="stat-lbl">Subjects</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-val teal" id="stat-avg">—</div>
+                                <div class="stat-lbl">Avg attendance</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-val amber" id="stat-safe-bunks">0</div>
+                                <div class="stat-lbl">Total safe bunks</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-val red" id="stat-danger">0</div>
+                                <div class="stat-lbl">In danger zone</div>
+                            </div>
+                        </div>
+
+                        <!-- Subject cards -->
+                        <div class="subjects-grid" id="subjects-grid">
+                            <div class="empty-state" id="empty-state">
+                                <div class="empty-icon">
+                                    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor"
+                                        stroke-width="1.5">
+                                        <rect x="3" y="3" width="16" height="16" rx="3" />
+                                        <path d="M11 8v6M8 11h6" />
+                                    </svg>
+                                </div>
+                                <div class="empty-title">No subjects yet</div>
+                                <div class="empty-sub">Click "Add subject" to get started.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── CALCULATOR SECTION ── -->
+                    <div class="section" id="section-calculator">
+                        <div class="calc-section-title">Bunk calculator</div>
+                        <div class="calc-layout">
+
+                            <!-- Input card -->
+                            <div class="calc-card">
+                                <div class="calc-tabs">
+                                    <button class="calc-tab active" data-mode="forward"
+                                        onclick="switchCalcTab('forward')">How many can I bunk?</button>
+                                    <button class="calc-tab" data-mode="reverse" onclick="switchCalcTab('reverse')">Hit
+                                        target %</button>
+                                </div>
+
+                                <!-- Forward -->
+                                <div id="cp-forward">
+                                    <div class="input-row">
+                                        <div class="input-group">
+                                            <label class="calc-label">Attended</label>
+                                            <input type="number" class="num-input" id="c-att" min="0"
+                                                placeholder="e.g. 42" />
+                                        </div>
+                                        <div class="input-group">
+                                            <label class="calc-label">Total held</label>
+                                            <input type="number" class="num-input" id="c-held" min="1"
+                                                placeholder="e.g. 60" />
+                                        </div>
+                                    </div>
+                                    <div class="input-row three">
+                                        <div class="input-group">
+                                            <label class="calc-label">Min %</label>
+                                            <input type="number" class="num-input" id="c-target" value="75" min="1"
+                                                max="100" />
+                                        </div>
+                                        <div class="input-group">
+                                            <label class="calc-label">Remaining</label>
+                                            <input type="number" class="num-input" id="c-rem" min="0"
+                                                placeholder="30" />
+                                        </div>
+                                        <div class="input-group">
+                                            <label class="calc-label">Plan attend</label>
+                                            <input type="number" class="num-input" id="c-plan" value="0" min="0" />
+                                        </div>
+                                    </div>
+                                    <button class="calc-cta" onclick="runForward()"><span>Calculate bunk capacity
+                                            →</span></button>
+                                </div>
+
+                                <!-- Reverse -->
+                                <div id="cp-reverse" style="display:none">
+                                    <div class="input-row">
+                                        <div class="input-group">
+                                            <label class="calc-label">Attended</label>
+                                            <input type="number" class="num-input" id="r-att" min="0"
+                                                placeholder="e.g. 42" />
+                                        </div>
+                                        <div class="input-group">
+                                            <label class="calc-label">Total held</label>
+                                            <input type="number" class="num-input" id="r-held" min="1"
+                                                placeholder="e.g. 60" />
+                                        </div>
+                                    </div>
+                                    <div class="input-row">
+                                        <div class="input-group">
+                                            <label class="calc-label">Target %</label>
+                                            <input type="number" class="num-input" id="r-target" value="75" min="1"
+                                                max="100" />
+                                        </div>
+                                        <div class="input-group">
+                                            <label class="calc-label">Sem. total</label>
+                                            <input type="number" class="num-input" id="r-sem" min="1"
+                                                placeholder="e.g. 90" />
+                                        </div>
+                                    </div>
+                                    <button class="calc-cta" onclick="runReverse()"><span>Calculate bunk budget
+                                            →</span></button>
+                                </div>
+                            </div>
+
+                            <!-- Result card -->
+                            <div class="calc-card">
+                                <div
+                                    style="font-family:var(--mono);font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:1rem">
+                                    Result</div>
+
+                                <div id="result-empty"
+                                    style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;color:var(--dim);font-family:var(--mono);font-size:.78rem;text-align:center;gap:8px">
+                                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor"
+                                        stroke-width="1.2" opacity=".4">
+                                        <circle cx="16" cy="16" r="12" />
+                                        <path d="M16 10v6l4 4" />
+                                    </svg>
+                                    Enter values and calculate
+                                </div>
+
+                                <div class="result-panel" id="result-panel">
+                                    <div class="gauge-wrap">
+                                        <svg id="main-gauge" class="gauge-svg" viewBox="0 0 200 110" role="img"
+                                            aria-label="Attendance gauge">
+                                            <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1e1e30"
+                                                stroke-width="14" stroke-linecap="round" />
+                                            <path class="arc-r" d="M20 100 A80 80 0 0 1 180 100" fill="none"
+                                                stroke="#ff4f6b" stroke-width="14" stroke-linecap="round"
+                                                stroke-dasharray="0 251" />
+                                            <path class="arc-y" d="M20 100 A80 80 0 0 1 180 100" fill="none"
+                                                stroke="#ffbb33" stroke-width="14" stroke-linecap="round"
+                                                stroke-dasharray="0 251" />
+                                            <path class="arc-g" d="M20 100 A80 80 0 0 1 180 100" fill="none"
+                                                stroke="#b8ff47" stroke-width="14" stroke-linecap="round"
+                                                stroke-dasharray="0 251" />
+                                            <path class="arc-s" d="M20 100 A80 80 0 0 1 180 100" fill="none"
+                                                stroke="#b8ff47" stroke-width="14" stroke-linecap="round"
+                                                stroke-dasharray="0 251" style="display:none" />
+                                            <line class="needle" x1="100" y1="100" x2="100" y2="26" stroke="#eeeaf8"
+                                                stroke-width="2.5" stroke-linecap="round"
+                                                transform="rotate(-90,100,100)" />
+                                            <circle cx="100" cy="100" r="5" fill="#eeeaf8" />
+                                            <circle cx="100" cy="100" r="2.5" fill="#080810" />
+                                            <text x="15" y="112" font-family="'JetBrains Mono',monospace" font-size="9"
+                                                fill="#7a778f">0%</text>
+                                            <text x="165" y="112" font-family="'JetBrains Mono',monospace" font-size="9"
+                                                fill="#7a778f">100%</text>
+                                            <text class="gauge-pct" x="100" y="84"
+                                                font-family="'JetBrains Mono',monospace" font-size="16"
+                                                font-weight="500" text-anchor="middle" fill="#eeeaf8">—</text>
+                                        </svg>
+                                        <div class="result-badge" id="r-badge">—</div>
+                                    </div>
+
+                                    <div class="metrics-row">
+                                        <div class="metric">
+                                            <div class="metric-val" id="m-cur">—</div>
+                                            <div class="metric-lbl">Current %</div>
+                                        </div>
+                                        <div class="metric">
+                                            <div class="metric-val" id="m-main">—</div>
+                                            <div class="metric-lbl" id="m-main-lbl">Can bunk</div>
+                                        </div>
+                                        <div class="metric">
+                                            <div class="metric-val" id="m-proj">—</div>
+                                            <div class="metric-lbl" id="m-proj-lbl">Final %</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="scenarios" id="scenarios-wrap"></div>
+
+                                    <div class="copy-row">
+                                        <button class="copy-btn" onclick="copyCalcResult()">Copy result</button>
+                                        <button class="copy-btn" onclick="saveToHistory()">Save to history</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── HISTORY SECTION ── -->
+                    <div class="section" id="section-history">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+                            <div class="calc-section-title" style="margin-bottom:0">Calculation history</div>
+                            <button onclick="clearHistory()"
+                                style="background:none;border:1px solid rgba(255,79,107,.3);color:var(--red);font-family:var(--mono);font-size:.68rem;padding:5px 12px;border-radius:20px;cursor:pointer;transition:all .2s"
+                                onmouseover="this.style.borderColor='var(--red)'"
+                                onmouseout="this.style.borderColor='rgba(255,79,107,.3)'">Clear all</button>
+                        </div>
+                        <div class="history-list" id="history-list">
+                            <div class="no-history">No history yet. Use the calculator to generate results.</div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── ADD SUBJECT MODAL ── -->
+    <div class="modal-bg" id="add-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Add subject</div>
+                <button class="modal-close" onclick="closeModal('add-modal')">×</button>
+            </div>
+            <div class="field">
+                <label>Subject name</label>
+                <input type="text" id="m-name" class="num-input" style="font-family:var(--syne);font-size:.9rem"
+                    placeholder="e.g. Engineering Mathematics" />
+            </div>
+            <div class="field">
+                <label>Subject code (optional)</label>
+                <input type="text" id="m-code" class="num-input" style="font-family:var(--syne);font-size:.9rem"
+                    placeholder="e.g. MA301" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div class="field">
+                    <label>Classes attended</label>
+                    <input type="number" id="m-att" class="num-input" min="0" placeholder="0" />
+                </div>
+                <div class="field">
+                    <label>Total held</label>
+                    <input type="number" id="m-held" class="num-input" min="1" placeholder="0" />
+                </div>
+                <div class="field">
+                    <label>Classes remaining</label>
+                    <input type="number" id="m-rem" class="num-input" min="0" placeholder="0" />
+                </div>
+                <div class="field">
+                    <label>Min required %</label>
+                    <input type="number" id="m-target" class="num-input" value="75" min="1" max="100" />
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closeModal('add-modal')">Cancel</button>
+                <button class="modal-btn primary" onclick="addSubject()">Add subject</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+
+    <script>
+        /* ═══════════════════════════════════════════
+           STATE
+        ═══════════════════════════════════════════ */
+        const USERS_KEY = 'bom_users';
+        const SESSION_KEY = 'bom_session';
+        const DATA_KEY = 'bom_data';   // keyed per user email
+        const ARC = 251;
+
+        let currentUser = null;
+        let calcMode = 'forward';
+        let lastResult = null;
+
+        /* ═══════════════════════════════════════════
+           STORAGE HELPERS
+        ═══════════════════════════════════════════ */
+        function getUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {} } catch { return {} } }
+        function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)) }
+
+        function getUserData(email) {
+            try {
+                const all = JSON.parse(localStorage.getItem(DATA_KEY)) || {};
+                return all[email] || { subjects: [], history: [], streak: 0, lastLogin: null };
+            } catch { return { subjects: [], history: [], streak: 0, lastLogin: null } }
+        }
+
+        function saveUserData(email, data) {
+            const all = JSON.parse(localStorage.getItem(DATA_KEY) || '{}');
+            all[email] = data;
+            localStorage.setItem(DATA_KEY, JSON.stringify(all));
+        }
+
+        function getSession() { return localStorage.getItem(SESSION_KEY) }
+        function setSession(email) { localStorage.setItem(SESSION_KEY, email) }
+        function clearSession() { localStorage.removeItem(SESSION_KEY) }
+
+        /* ═══════════════════════════════════════════
+           AUTH
+        ═══════════════════════════════════════════ */
+        function switchAuthTab(tab) {
+            document.getElementById('tab-signin').classList.toggle('active', tab === 'signin');
+            document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+            document.getElementById('form-signin').style.display = tab === 'signin' ? 'block' : 'none';
+            document.getElementById('form-signup').style.display = tab === 'signup' ? 'block' : 'none';
+        }
+
+        function handleSignIn() {
+            const email = document.getElementById('si-email').value.trim();
+            const pass = document.getElementById('si-pass').value;
+            const err = document.getElementById('si-err');
+
+            if (!email || !pass) { err.textContent = 'Please fill in all fields.'; return; }
+
+            const users = getUsers();
+            if (!users[email]) { err.textContent = 'No account found. Please sign up.'; return; }
+            if (users[email].password !== btoa(pass)) { err.textContent = 'Incorrect password.'; return; }
+
+            err.textContent = '';
+            setSession(email);
+            bootApp(email, users[email].name);
+        }
+
+        function handleSignUp() {
+            const name = document.getElementById('su-name').value.trim();
+            const email = document.getElementById('su-email').value.trim();
+            const pass = document.getElementById('su-pass').value;
+            const err = document.getElementById('su-err');
+
+            if (!name || !email || !pass) { err.textContent = 'Please fill in all fields.'; return; }
+            if (pass.length < 6) { err.textContent = 'Password must be at least 6 characters.'; return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Please enter a valid email.'; return; }
+
+            const users = getUsers();
+            if (users[email]) { err.textContent = 'Account already exists. Please sign in.'; return; }
+
+            users[email] = { name, password: btoa(pass) };
+            saveUsers(users);
+            setSession(email);
+            err.textContent = '';
+            bootApp(email, name);
+        }
+
+        function handleSignOut() {
+            clearSession();
+            currentUser = null;
+            document.getElementById('auth-page').classList.add('active');
+            document.getElementById('app-page').classList.remove('active');
+            // clear forms
+            ['si-email', 'si-pass', 'su-name', 'su-email', 'su-pass'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.value = '';
+            });
+            document.getElementById('si-err').textContent = '';
+            document.getElementById('su-err').textContent = '';
+        }
+
+        /* ═══════════════════════════════════════════
+           BOOT APP
+        ═══════════════════════════════════════════ */
+        function bootApp(email, name) {
+            currentUser = { email, name };
+            document.getElementById('auth-page').classList.remove('active');
+            document.getElementById('app-page').classList.add('active');
+
+            // Update streak
+            const data = getUserData(email);
+            const today = new Date().toDateString();
+            if (data.lastLogin !== today) {
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                data.streak = data.lastLogin === yesterday ? (data.streak || 0) + 1 : 1;
+                data.lastLogin = today;
+                saveUserData(email, data);
+            }
+
+            // UI
+            const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+            document.getElementById('nav-avatar').textContent = initials;
+            document.getElementById('nav-name-display').textContent = name;
+            document.getElementById('greeting').textContent = `Hey, ${name.split(' ')[0]} 👋`;
+            document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('sidebar-streak').textContent = getUserData(email).streak || 1;
+
+            renderDashboard();
+            renderHistory();
+            showSection('dashboard');
+        }
+
+        /* ═══════════════════════════════════════════
+           NAVIGATION
+        ═══════════════════════════════════════════ */
+        function showSection(sec) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('section-' + sec).classList.add('active');
+            document.getElementById('nav-' + sec).classList.add('active');
+        }
+
+        /* ═══════════════════════════════════════════
+           DASHBOARD — SUBJECTS
+        ═══════════════════════════════════════════ */
+        function openAddModal() {
+            ['m-name', 'm-code', 'm-att', 'm-held', 'm-rem'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('m-target').value = '75';
+            openModal('add-modal');
+        }
+
+        function addSubject() {
+            const name = document.getElementById('m-name').value.trim();
+            const code = document.getElementById('m-code').value.trim();
+            const att = +document.getElementById('m-att').value;
+            const held = +document.getElementById('m-held').value;
+            const rem = +document.getElementById('m-rem').value || 0;
+            const target = +document.getElementById('m-target').value || 75;
+
+            if (!name || !held) { toast('Please enter at least a name and total classes held.'); return; }
+            if (att > held) { toast('Attended cannot exceed total held.'); return; }
+
+            const data = getUserData(currentUser.email);
+            data.subjects.push({
+                id: Date.now().toString(),
+                name, code, att, held, rem, target,
+                createdAt: Date.now()
+            });
+            saveUserData(currentUser.email, data);
+            closeModal('add-modal');
+            renderDashboard();
+            toast('Subject added!');
+        }
+
+        function deleteSubject(id) {
+            const data = getUserData(currentUser.email);
+            data.subjects = data.subjects.filter(s => s.id !== id);
+            saveUserData(currentUser.email, data);
+            renderDashboard();
+            toast('Subject removed.');
+        }
+
+        function renderDashboard() {
+            const data = getUserData(currentUser.email);
+            const subjects = data.subjects;
+            const grid = document.getElementById('subjects-grid');
+            const empty = document.getElementById('empty-state');
+
+            // stats
+            document.getElementById('stat-subjects').textContent = subjects.length;
+            if (subjects.length) {
+                const avgs = subjects.map(s => s.held > 0 ? (s.att / s.held) * 100 : 0);
+                document.getElementById('stat-avg').textContent = (avgs.reduce((a, b) => a + b, 0) / avgs.length).toFixed(1) + '%';
+                let totalBunks = 0, dangerCount = 0;
+                subjects.forEach(s => {
+                    if (!s.held) return;
+                    const res = calcBunk(s.att, s.held, s.rem, s.target);
+                    totalBunks += res.maxBunk;
+                    if (res.status === 'danger') dangerCount++;
+                });
+                document.getElementById('stat-safe-bunks').textContent = totalBunks;
+                document.getElementById('stat-danger').textContent = dangerCount;
+            } else {
+                document.getElementById('stat-avg').textContent = '—';
+                document.getElementById('stat-safe-bunks').textContent = '0';
+                document.getElementById('stat-danger').textContent = '0';
+            }
+
+            // render cards
+            // remove old cards
+            grid.querySelectorAll('.subject-card').forEach(c => c.remove());
+
+            if (!subjects.length) { empty.style.display = 'block'; return; }
+            empty.style.display = 'none';
+
+            subjects.forEach(s => {
+                const pct = s.held > 0 ? (s.att / s.held) * 100 : 0;
+                const res = calcBunk(s.att, s.held, s.rem, s.target);
+                const card = document.createElement('div');
+                card.className = `subject-card ${res.status}`;
+                card.innerHTML = `
+      <div class="sc-top">
+        <div>
+          <div class="sc-name">${s.name}</div>
+          ${s.code ? `<div class="sc-code">${s.code}</div>` : ''}
+        </div>
+        <span class="sc-badge badge-${res.status}">${res.status}</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill fill-${res.status}" style="width:${Math.min(pct, 100).toFixed(1)}%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-top:4px">
+        <span>${pct.toFixed(1)}% attended</span>
+        <span>Min: ${s.target}%</span>
+      </div>
+      <div class="sc-stats">
+        <div class="sc-stat">
+          <div class="sc-stat-val">${s.att}/${s.held}</div>
+          <div class="sc-stat-lbl">Attended</div>
+        </div>
+        <div class="sc-stat">
+          <div class="sc-stat-val" style="color:${res.status === 'safe' ? 'var(--lime)' : res.status === 'warn' ? 'var(--amber)' : 'var(--red)'}">${res.maxBunk}</div>
+          <div class="sc-stat-lbl">Can bunk</div>
+        </div>
+        <div class="sc-stat">
+          <div class="sc-stat-val">${s.rem}</div>
+          <div class="sc-stat-lbl">Remaining</div>
+        </div>
+      </div>
+      <div class="sc-actions">
+        <button class="sc-btn primary" onclick="loadSubjectInCalc('${s.id}')">Analyse →</button>
+        <button class="sc-btn danger-btn" onclick="deleteSubject('${s.id}')">Remove</button>
+      </div>
+    `;
+                grid.appendChild(card);
+            });
+        }
+
+        function loadSubjectInCalc(id) {
+            const data = getUserData(currentUser.email);
+            const s = data.subjects.find(x => x.id === id);
+            if (!s) return;
+            switchCalcTab('forward');
+            document.getElementById('c-att').value = s.att;
+            document.getElementById('c-held').value = s.held;
+            document.getElementById('c-target').value = s.target;
+            document.getElementById('c-rem').value = s.rem;
+            document.getElementById('c-plan').value = 0;
+            showSection('calculator');
+            runForward();
+        }
+
+        /* ═══════════════════════════════════════════
+           MATH
+        ═══════════════════════════════════════════ */
+        function calcBunk(att, held, rem, target) {
+            const currentPct = held > 0 ? (att / held) * 100 : 0;
+            const total = held + rem;
+            const minAttend = Math.ceil((target / 100) * total);
+            const maxBunk = Math.max(0, total - minAttend - (held - att));
+            const projAtt = att + (rem - maxBunk);
+            const projPct = total > 0 ? (projAtt / total) * 100 : 0;
+            const status = currentPct < target ? 'danger' : currentPct < target + 5 ? 'warn' : 'safe';
+            return { currentPct, maxBunk, projPct, status };
+        }
+
+        function calcReverse(att, held, semTotal, target) {
+            const currentPct = held > 0 ? (att / held) * 100 : 0;
+            const minAttend = Math.ceil((target / 100) * semTotal);
+            const alreadyBunked = held - att;
+            const maxTotalBunk = Math.max(0, semTotal - minAttend);
+            const stillCanBunk = Math.max(0, maxTotalBunk - alreadyBunked);
+            const overLimit = alreadyBunked > maxTotalBunk;
+            const status = overLimit || stillCanBunk === 0 ? 'danger' : stillCanBunk <= 3 ? 'warn' : 'safe';
+            return { currentPct, maxTotalBunk, stillCanBunk, overLimit, status };
+        }
+
+        function scenarioSweep(att, held, rem, target, n = 5) {
+            const total = held + rem;
+            return Array.from({ length: n + 1 }, (_, b) => {
+                const pct = total > 0 ? ((att + (rem - b)) / total) * 100 : 0;
+                const status = pct < target ? 'danger' : pct < target + 5 ? 'warn' : 'safe';
+                return { bunk: b, pct, status };
+            }).slice(1);
+        }
+
+        /* ═══════════════════════════════════════════
+           CALCULATOR
+        ═══════════════════════════════════════════ */
+        function switchCalcTab(mode) {
+            calcMode = mode;
+            document.querySelectorAll('.calc-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+            document.getElementById('cp-forward').style.display = mode === 'forward' ? 'block' : 'none';
+            document.getElementById('cp-reverse').style.display = mode === 'reverse' ? 'block' : 'none';
+            hideResult();
+        }
+
+        function hideResult() {
+            document.getElementById('result-panel').classList.remove('show');
+            document.getElementById('result-empty').style.display = 'flex';
+        }
+
+        function runForward() {
+            const att = +document.getElementById('c-att').value;
+            const held = +document.getElementById('c-held').value;
+            const rem = +document.getElementById('c-rem').value || 0;
+            const target = +document.getElementById('c-target').value || 75;
+
+            if (!held || att > held) { toast('Check your attendance numbers.'); return; }
+
+            const res = calcBunk(att, held, rem, target);
+            const scenes = scenarioSweep(att, held, rem, target);
+
+            lastResult = { mode: 'forward', att, held, rem, target, res, ts: Date.now() };
+            showResult(res.currentPct, target, res, scenes, 'forward', res.maxBunk, res.projPct);
+        }
+
+        function runReverse() {
+            const att = +document.getElementById('r-att').value;
+            const held = +document.getElementById('r-held').value;
+            const sem = +document.getElementById('r-sem').value;
+            const target = +document.getElementById('r-target').value || 75;
+
+            if (!held || !sem || sem < held || att > held) { toast('Check your numbers.'); return; }
+
+            const res = calcReverse(att, held, sem, target);
+            lastResult = { mode: 'reverse', att, held, semTotal: sem, target, res, ts: Date.now() };
+
+            const badgeText = res.overLimit ? 'Already over limit!' : res.stillCanBunk === 0 ? 'No bunks left' :
+                res.stillCanBunk <= 3 ? `Only ${res.stillCanBunk} left — careful` : `${res.stillCanBunk} bunks remaining`;
+
+            document.getElementById('result-empty').style.display = 'none';
+            document.getElementById('result-panel').classList.add('show');
+
+            drawGauge(res.currentPct, target, 'reverse');
+            document.getElementById('r-badge').textContent = badgeText;
+            document.getElementById('r-badge').className = 'result-badge badge-' + res.status;
+            document.getElementById('m-cur').textContent = res.currentPct.toFixed(1) + '%';
+            document.getElementById('m-main').textContent = res.maxTotalBunk;
+            document.getElementById('m-main-lbl').textContent = 'Max total bunks';
+            document.getElementById('m-proj').textContent = res.stillCanBunk;
+            document.getElementById('m-proj-lbl').textContent = 'Still can bunk';
+            document.getElementById('scenarios-wrap').innerHTML = '';
+        }
+
+        function showResult(curPct, target, res, scenes, mode, mainVal, projVal) {
+            document.getElementById('result-empty').style.display = 'none';
+            document.getElementById('result-panel').classList.add('show');
+
+            drawGauge(curPct, target, mode);
+
+            const badgeText = res.status === 'danger' ? 'Danger — attend more!' :
+                res.status === 'warn' ? `Borderline — ${mainVal} bunk${mainVal === 1 ? '' : 's'} max` :
+                    mainVal > 0 ? `You can bunk ${mainVal} more!` : 'Safe but no room left';
+
+            document.getElementById('r-badge').textContent = badgeText;
+            document.getElementById('r-badge').className = 'result-badge badge-' + res.status;
+            document.getElementById('m-cur').textContent = curPct.toFixed(1) + '%';
+            document.getElementById('m-main').textContent = mainVal;
+            document.getElementById('m-main-lbl').textContent = 'Can bunk';
+            document.getElementById('m-proj').textContent = projVal.toFixed(1) + '%';
+            document.getElementById('m-proj-lbl').textContent = 'Final %';
+
+            // scenarios
+            const wrap = document.getElementById('scenarios-wrap');
+            wrap.innerHTML = '<div class="scene-title">What-if scenarios</div>';
+            scenes.forEach(s => {
+                const row = document.createElement('div');
+                row.className = `scene-row sr-${s.status}`;
+                row.innerHTML = `<span class="scene-left"><span class="scene-dot"></span><span>Bunk ${s.bunk} more class${s.bunk === 1 ? '' : 'es'}</span></span><span class="scene-pct">${s.pct.toFixed(1)}% — ${s.status}</span>`;
+                wrap.appendChild(row);
+            });
+        }
+
+        /* ═══════════════════════════════════════════
+           GAUGE
+        ═══════════════════════════════════════════ */
+        function drawGauge(pct, target, mode) {
+            const svg = document.getElementById('main-gauge');
+            const needle = svg.querySelector('.needle');
+            const arcR = svg.querySelector('.arc-r');
+            const arcY = svg.querySelector('.arc-y');
+            const arcG = svg.querySelector('.arc-g');
+            const arcS = svg.querySelector('.arc-s');
+            const pctLabel = svg.querySelector('.gauge-pct');
+
+            const angle = -90 + (Math.min(pct, 100) / 100) * 180;
+            needle.setAttribute('transform', `rotate(${angle},100,100)`);
+            pctLabel.textContent = pct.toFixed(1) + '%';
+
+            if (mode === 'reverse') {
+                arcR.style.display = 'none'; arcY.style.display = 'none'; arcG.style.display = 'none';
+                arcS.style.display = 'block';
+                const color = pct < target ? '#ff4f6b' : pct < target + 5 ? '#ffbb33' : '#b8ff47';
+                arcS.setAttribute('stroke', color);
+                arcS.setAttribute('stroke-dasharray', `${Math.min((pct / 100) * ARC, ARC)} ${ARC}`);
+            } else {
+                arcS.style.display = 'none';
+                arcR.style.display = 'block'; arcY.style.display = 'block'; arcG.style.display = 'block';
+                const dangerLen = (target / 100) * ARC;
+                const warnLen = (Math.min(target + 5, 100) / 100) * ARC;
+                arcR.setAttribute('stroke-dasharray', `${dangerLen} ${ARC}`);
+                arcY.setAttribute('stroke-dasharray', `${warnLen - dangerLen} ${ARC}`);
+                arcY.setAttribute('stroke-dashoffset', -dangerLen);
+                arcG.setAttribute('stroke-dasharray', `${ARC - warnLen} ${ARC}`);
+                arcG.setAttribute('stroke-dashoffset', -warnLen);
+            }
+        }
+
+        /* ═══════════════════════════════════════════
+           HISTORY
+        ═══════════════════════════════════════════ */
+        function saveToHistory() {
+            if (!lastResult) { toast('Nothing to save yet.'); return; }
+            const data = getUserData(currentUser.email);
+            data.history = data.history || [];
+            data.history.unshift(lastResult);
+            if (data.history.length > 30) data.history = data.history.slice(0, 30);
+            saveUserData(currentUser.email, data);
+            toast('Saved to history!');
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (!currentUser) return;
+            const data = getUserData(currentUser.email);
+            const list = document.getElementById('history-list');
+            if (!data.history || !data.history.length) {
+                list.innerHTML = '<div class="no-history">No history yet. Use the calculator to generate results.</div>';
+                return;
+            }
+            list.innerHTML = '';
+            data.history.forEach(entry => {
+                const item = document.createElement('div');
+                item.className = 'h-item';
+                const date = new Date(entry.ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                const status = entry.res.status;
+                const summary = entry.mode === 'forward'
+                    ? `${entry.res.currentPct.toFixed(1)}% current → can bunk ${entry.res.maxBunk}`
+                    : `${entry.res.currentPct.toFixed(1)}% current → ${entry.res.stillCanBunk} bunks left`;
+                item.innerHTML = `
+      <div class="h-left">
+        <span class="h-mode">${entry.mode === 'forward' ? 'Forward' : 'Reverse'}</span>
+        <span class="h-summary">${summary}</span>
+        <span class="h-date">${date}</span>
+      </div>
+      <span class="h-status" style="color:var(--${status === 'safe' ? 'lime' : status === 'warn' ? 'amber' : 'red'})">${status}</span>
+    `;
+                item.onclick = () => { restoreEntry(entry); };
+                list.appendChild(item);
+            });
+        }
+
+        function restoreEntry(entry) {
+            if (entry.mode === 'forward') {
+                switchCalcTab('forward');
+                document.getElementById('c-att').value = entry.att;
+                document.getElementById('c-held').value = entry.held;
+                document.getElementById('c-rem').value = entry.rem || 0;
+                document.getElementById('c-target').value = entry.target;
+                showSection('calculator');
+                runForward();
+            } else {
+                switchCalcTab('reverse');
+                document.getElementById('r-att').value = entry.att;
+                document.getElementById('r-held').value = entry.held;
+                document.getElementById('r-sem').value = entry.semTotal;
+                document.getElementById('r-target').value = entry.target;
+                showSection('calculator');
+                runReverse();
+            }
+        }
+
+        function clearHistory() {
+            if (!currentUser) return;
+            const data = getUserData(currentUser.email);
+            data.history = [];
+            saveUserData(currentUser.email, data);
+            renderHistory();
+            toast('History cleared.');
+        }
+
+        /* ═══════════════════════════════════════════
+           MODAL
+        ═══════════════════════════════════════════ */
+        function openModal(id) { document.getElementById(id).classList.add('open') }
+        function closeModal(id) { document.getElementById(id).classList.remove('open') }
+
+        document.querySelectorAll('.modal-bg').forEach(bg => {
+            bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open') });
+        });
+
+        /* ═══════════════════════════════════════════
+           COPY
+        ═══════════════════════════════════════════ */
+        function copyCalcResult() {
+            if (!lastResult) { toast('Nothing to copy yet.'); return; }
+            const r = lastResult.res;
+            const text = lastResult.mode === 'forward'
+                ? `Bunk-O-Meter: Current ${r.currentPct.toFixed(1)}% → can safely bunk ${r.maxBunk} more class(es). Final: ${r.projPct.toFixed(1)}%`
+                : `Bunk-O-Meter: Current ${r.currentPct.toFixed(1)}% → ${r.stillCanBunk} more bunks remaining to hit target`;
+            navigator.clipboard.writeText(text).then(() => toast('Copied!')).catch(() => toast('Copy failed.'));
+        }
+
+        /* ═══════════════════════════════════════════
+           TOAST
+        ═══════════════════════════════════════════ */
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 2200);
+        }
+
+        /* ═══════════════════════════════════════════
+           BOOT ON LOAD
+        ═══════════════════════════════════════════ */
+        window.addEventListener('DOMContentLoaded', () => {
+            const session = getSession();
+            if (session) {
+                const users = getUsers();
+                if (users[session]) bootApp(session, users[session].name);
+            }
+
+            // Enter key triggers calc
+            document.querySelectorAll('#cp-forward input, #cp-reverse input').forEach(inp => {
+                inp.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') calcMode === 'forward' ? runForward() : runReverse();
+                });
+            });
+
+            // Enter key in modal
+            document.getElementById('add-modal').addEventListener('keydown', e => {
+                if (e.key === 'Enter') addSubject();
+            });
+        });
+    </script>
+</body>
+
+</html>
